@@ -161,7 +161,7 @@ export class AzureDevOpsMCPClient {
     description?: string,
     additionalFields?: Record<string, any>
   ): Promise<WorkItem> {
-    const fields = {
+    const fields: Record<string, any> = {
       'System.Title': title,
       'System.WorkItemType': workItemType,
       ...additionalFields

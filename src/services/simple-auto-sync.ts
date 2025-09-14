@@ -1,55 +1,52 @@
-import { getActiveCard, updateSessionTasks } from '../utils/session.js';
-import { TrelloMCPClient } from './trello-client.js';
+import { getActiveWorkItem } from '../utils/session.js';
+import { AzureDevOpsMCPClient } from './azure-devops-client.js';
 import { TodoTask } from '../types/index.js';
 import { logger } from '../utils/logger.js';
 
 /**
- * Simple auto-sync service for TodoWrite-Trello integration
+ * Simple auto-sync service for TodoWrite-Azure DevOps integration
  */
 export class SimpleAutoSyncService {
   /**
-   * Sync tasks from TodoWrite to active Trello card
+   * Sync tasks from TodoWrite to active Azure DevOps work item
    */
   async syncTasks(tasks: TodoTask[]): Promise<{ success: boolean; message: string; completed?: number; total?: number; error?: string }> {
     try {
-      const { cardId, cardName } = getActiveCard();
-      if (!cardId) {
-        logger.info('No active Trello card - skipping auto-sync');
-        return { success: true, message: 'No active card' };
+      const session = getActiveWorkItem();
+      if (!session?.currentWorkItemId) {
+        logger.info('No active Azure DevOps work item - skipping auto-sync');
+        return { success: true, message: 'No active work item' };
       }
 
-      logger.info(`🔄 Auto-syncing ${tasks.length} tasks to Trello card: ${cardName}`);
+      logger.info(`🔄 Auto-syncing ${tasks.length} tasks to Azure DevOps work item: ${session.currentWorkItemTitle}`);
 
-      // Update local session first
-      updateSessionTasks(tasks);
-
-      // Connect to Trello and sync
-      const client = new TrelloMCPClient();
+      // Connect to Azure DevOps and sync
+      const client = new AzureDevOpsMCPClient();
       await client.connect();
-
-      // Update card description with task status
-      const card = await client.getCard(cardId);
-      const updatedDescription = this.generateUpdatedDescription(card.desc || '', tasks);
-      await client.updateCard(cardId, undefined, updatedDescription);
-
-      // No checklist sync - keeping it simple with description only
 
       // Add progress comment with current status
       const completed = tasks.filter(t => t.status === 'completed').length;
       const inProgress = tasks.filter(t => t.status === 'in_progress').length;
 
-      let progressMessage = `📊 **Progress Update:** ${completed}/${tasks.length} completed`;
-      if (inProgress > 0) {
-        progressMessage += ` (${inProgress} in progress)`;
-      }
+      const progressMessage = `📊 **TodoWrite Auto-Sync Progress Update**
 
-      await client.addComment(cardId, progressMessage);
+**Task Status:** ${completed}/${tasks.length} completed, ${inProgress} in progress
+
+**Task Details:**
+${tasks.map(t => {
+  const emoji = t.status === 'completed' ? '✅' : t.status === 'in_progress' ? '⚙️' : '📋';
+  return `${emoji} ${t.content}`;
+}).join('\n')}
+
+*Last updated: ${new Date().toLocaleString()}*`;
+
+      await client.addWorkItemComment(session.currentWorkItemId, progressMessage);
 
       logger.success(`✅ Auto-sync completed successfully`);
 
       return {
         success: true,
-        message: `Synced ${tasks.length} tasks to Trello`,
+        message: `Synced ${tasks.length} tasks to Azure DevOps`,
         completed: completed,
         total: tasks.length
       };
@@ -65,66 +62,4 @@ export class SimpleAutoSyncService {
     }
   }
 
-  /**
-   * Generate updated card description with current task status
-   */
-  private generateUpdatedDescription(originalDescription: string, tasks: TodoTask[]): string {
-    const lines = originalDescription.split('\n');
-    const updatedLines: string[] = [];
-    let inTaskSection = false;
-    let taskSectionFound = false;
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-
-      // Check if this is a task line (including status emojis)
-      if (trimmed.match(/^[-*•]\s+[✅⚙️📋]?\s*(.+)/) || trimmed.match(/^\[[ x]\]\s+(.+)/)) {
-        if (!inTaskSection) {
-          inTaskSection = true;
-          taskSectionFound = true;
-        }
-        // Skip original task lines - we'll replace them
-        continue;
-      } else if (inTaskSection && (trimmed === '' || trimmed.startsWith('#') || trimmed.startsWith('---'))) {
-        // End of task section
-        inTaskSection = false;
-
-        // Insert updated tasks here
-        for (const task of tasks) {
-          const statusIcon = this.getStatusIcon(task.status);
-          const cleanContent = task.content.replace(/^[✅⚙️📋]\s*/, ''); // Remove any existing icons
-          updatedLines.push(`- ${statusIcon} ${cleanContent}`);
-        }
-
-        updatedLines.push(line);
-      } else {
-        updatedLines.push(line);
-      }
-    }
-
-    // If no task section was found, add tasks at the end
-    if (!taskSectionFound && tasks.length > 0) {
-      updatedLines.push('');
-      updatedLines.push('## Current Tasks');
-      for (const task of tasks) {
-        const statusIcon = this.getStatusIcon(task.status);
-        const cleanContent = task.content.replace(/^[✅⚙️📋]\s*/, '');
-        updatedLines.push(`- ${statusIcon} ${cleanContent}`);
-      }
-    }
-
-    return updatedLines.join('\n');
-  }
-
-
-  /**
-   * Get status icon for task
-   */
-  private getStatusIcon(status: string): string {
-    switch (status) {
-      case 'completed': return '✅';
-      case 'in_progress': return '⚙️';
-      default: return '📋';
-    }
-  }
 }
