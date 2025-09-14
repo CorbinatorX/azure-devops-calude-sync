@@ -184,7 +184,6 @@ MIT License - see the [LICENSE](LICENSE) file for details.
 
 ## 🔗 Related Projects
 
-- [trello-claude-sync](https://github.com/corbintaylor/trello-claude-sync) - Trello version of this integration
 - [Azure DevOps MCP Server](https://github.com/microsoft/azure-devops-mcp) - Official Microsoft MCP server
 
 ---

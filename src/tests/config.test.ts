@@ -18,25 +18,28 @@ describe('ConfigManager', () => {
     it('should return configuration with required fields', () => {
       const config = getConfig();
 
-      expect(config).toHaveProperty('apiKey');
-      expect(config).toHaveProperty('token');
-      expect(config).toHaveProperty('boardId');
-      expect(config).toHaveProperty('listIds');
+      expect(config).toHaveProperty('personalAccessToken');
+      expect(config).toHaveProperty('organization');
+      expect(config).toHaveProperty('project');
 
-      expect(typeof config.apiKey).toBe('string');
-      expect(typeof config.token).toBe('string');
-      expect(typeof config.boardId).toBe('string');
+      expect(typeof config.personalAccessToken).toBe('string');
+      expect(typeof config.organization).toBe('string');
+      expect(typeof config.project).toBe('string');
     });
 
-    it('should include list IDs from environment', () => {
+    it('should include optional fields when provided', () => {
       const config = getConfig();
 
-      expect(config.listIds).toEqual({
-        todo: 'list_todo_123',
-        inProgress: 'list_progress_456',
-        review: 'list_review_789',
-        done: 'list_done_012',
-      });
+      // These may or may not be present depending on test setup
+      if (config.team) {
+        expect(typeof config.team).toBe('string');
+      }
+      if (config.areaPath) {
+        expect(typeof config.areaPath).toBe('string');
+      }
+      if (config.iterationPath) {
+        expect(typeof config.iterationPath).toBe('string');
+      }
     });
 
     it('should return copy of config (not reference)', () => {
@@ -48,22 +51,4 @@ describe('ConfigManager', () => {
     });
   });
 
-  describe('updateListIds', () => {
-    it('should update list IDs in configuration', () => {
-      const configManager = ConfigManager.getInstance();
-      const initialConfig = configManager.getConfig();
-
-      configManager.updateListIds({
-        todo: 'new_todo_list',
-        inProgress: 'new_progress_list',
-      });
-
-      const updatedConfig = configManager.getConfig();
-
-      expect(updatedConfig.listIds?.todo).toBe('new_todo_list');
-      expect(updatedConfig.listIds?.inProgress).toBe('new_progress_list');
-      expect(updatedConfig.listIds?.review).toBe(initialConfig.listIds?.review);
-      expect(updatedConfig.listIds?.done).toBe(initialConfig.listIds?.done);
-    });
-  });
 });

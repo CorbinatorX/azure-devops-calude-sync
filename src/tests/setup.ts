@@ -19,16 +19,16 @@ global.console = {
 jest.setTimeout(30000);
 
 // Setup test environment variables if not present
-if (!process.env.TRELLO_API_KEY) {
-  process.env.TRELLO_API_KEY = 'test_api_key';
+if (!process.env.ADO_PERSONAL_ACCESS_TOKEN) {
+  process.env.ADO_PERSONAL_ACCESS_TOKEN = 'test_personal_access_token';
 }
 
-if (!process.env.TRELLO_TOKEN) {
-  process.env.TRELLO_TOKEN = 'test_token';
+if (!process.env.ADO_ORGANIZATION) {
+  process.env.ADO_ORGANIZATION = 'test_organization';
 }
 
-if (!process.env.TRELLO_BOARD_ID) {
-  process.env.TRELLO_BOARD_ID = 'test_board_id';
+if (!process.env.ADO_PROJECT) {
+  process.env.ADO_PROJECT = 'test_project';
 }
 
 // Test mode flag

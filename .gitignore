@@ -13,7 +13,7 @@ build/
 .env.local
 .env.production
 .env.staging
-.trello/.env
+.azure-devops/.env
 
 # Testing
 coverage/

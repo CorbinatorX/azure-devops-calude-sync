@@ -5,9 +5,9 @@
       "matcher": {
         "toolName": "TodoWrite"
       },
-      "script": "node dev-tools/trello-integration/hooks/todo-sync-hook.js",
+      "script": "node dist/services/simple-auto-sync.js",
       "enabled": true,
-      "description": "Automatically sync TodoWrite updates to active Trello card"
+      "description": "Automatically sync TodoWrite updates to active Azure DevOps work item"
     }
   ]
 }
